@@ -1,0 +1,42 @@
+# ink (2026-12-02): the SAME job as shiguredo's build.yml → build-windows, restricted to windows_arm64, with
+# rtc_use_h264=true + rtc_build_openh264=true (edited in run.py's COMMON_GN_ARGS on this branch). The output is the
+# one artifact our Windows module needs for real H264 in class video and exams.
+name: ink-h264-arm64
+on:
+  push:
+    branches: [h264-arm64]
+  workflow_dispatch:
+jobs:
+  build-windows-arm64:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python3 --version
+      - name: Disk Cleanup
+        run: |
+          Get-PSDrive
+          if ($Env:ANDROID_HOME) { Remove-Item -Recurse -Force $Env:ANDROID_HOME -ErrorAction Ignore }
+          if ($Env:ANDROID_NDK_HOME) { Remove-Item -Recurse -Force $Env:ANDROID_NDK_HOME -ErrorAction Ignore }
+          if ($Env:JAVA_HOME_11_X64) { Remove-Item -Recurse -Force $Env:JAVA_HOME_11_X64 -ErrorAction Ignore }
+          if ($Env:JAVA_HOME_8_X64) { Remove-Item -Recurse -Force $Env:JAVA_HOME_8_X64 -ErrorAction Ignore }
+          Get-PSDrive
+      - name: Setup Git User
+        run: |
+          git config --global user.name  "${{ github.actor }}"
+          git config --global user.email "${{ github.actor }}@users.noreply.github.com"
+      - name: Install Windows SDK
+        run: scripts/install_windows_sdk.ps1
+      - name: Build windows_arm64
+        run: |
+          python3 run.py build windows_arm64 --source-dir 'C:\webrtc' --build-dir 'C:\webrtc-build' --no-history
+          python3 run.py package windows_arm64 --source-dir 'C:\webrtc' --build-dir 'C:\webrtc-build'
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: webrtc.windows_arm64.h264.zip
+          path: _package/windows_arm64/webrtc.windows_arm64.zip

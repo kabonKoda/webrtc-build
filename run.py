@@ -654,7 +654,9 @@ def init_sysroot(target: str, output_dir: str, force: bool) -> None:
 
 COMMON_GN_ARGS = [
     "rtc_include_tests=false",
-    "rtc_use_h264=false",
+    "rtc_use_h264=true",        # ink: 2026-12-02 — H264 ON (decode via ffmpeg Chrome branding, encode via OpenH264)
+    "rtc_build_openh264=true",  # ink: build/link OpenH264 so H264 encode works (the factory adapters guard on this)
+    "ffmpeg_branding=\"Chrome\"",
     "is_component_build=false",
     "rtc_build_examples=false",
     "use_rtti=true",
