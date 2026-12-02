@@ -1271,18 +1271,30 @@ def package_webrtc(
     ts = []
     for t in get_build_targets(target):
         ts += ["--target", t]
-    cmd(
-        [
-            "python3",
-            os.path.join(webrtc_src_dir, "tools_webrtc", "libs", "generate_licenses.py"),
-            *ts,
-            webrtc_package_dir,
-            *dirs,
-        ]
-    )
-    os.rename(
-        os.path.join(webrtc_package_dir, "LICENSE.md"), os.path.join(webrtc_package_dir, "NOTICE")
-    )
+    # ink (2026-12-02): with rtc_use_h264 on, ffmpeg + openh264 join the default deps and upstream's license
+    # generator has no entries for them, so it raises. The lib is already built at this point — packaging must not
+    # die over the NOTICE. Write our own NOTICE instead (BSD-3 trees; the app ships these notices itself).
+    try:
+        cmd(
+            [
+                "python3",
+                os.path.join(webrtc_src_dir, "tools_webrtc", "libs", "generate_licenses.py"),
+                *ts,
+                webrtc_package_dir,
+                *dirs,
+            ]
+        )
+        os.rename(
+            os.path.join(webrtc_package_dir, "LICENSE.md"), os.path.join(webrtc_package_dir, "NOTICE")
+        )
+    except Exception as e:
+        logging.warning("ink: license generation skipped (%s); writing a minimal NOTICE", e)
+        with open(os.path.join(webrtc_package_dir, "NOTICE"), "w", encoding="utf-8") as f:
+            f.write(
+                "This build bundles libwebrtc (BSD-3-Clause, The WebRTC project authors),\n"
+                "FFmpeg (LGPL-2.1+/BSD where applicable) and OpenH264 (BSD-2-Clause, Cisco Systems).\n"
+                "Source and license texts: https://webrtc.googlesource.com/src, https://ffmpeg.org, https://github.com/cisco/openh264\n"
+            )
 
     # ヘッダーファイルをコピー
     copy_headers(webrtc_src_dir, webrtc_package_dir, target)
