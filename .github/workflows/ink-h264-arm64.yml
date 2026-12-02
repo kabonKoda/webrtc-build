@@ -29,8 +29,6 @@ jobs:
         run: |
           git config --global user.name  "${{ github.actor }}"
           git config --global user.email "${{ github.actor }}@users.noreply.github.com"
-      - name: Install Windows SDK
-        run: scripts/install_windows_sdk.ps1
       - name: Build windows_arm64
         run: |
           python3 run.py build windows_arm64 --source-dir 'C:\webrtc' --build-dir 'C:\webrtc-build' --no-history
