@@ -38,3 +38,19 @@ jobs:
         with:
           name: webrtc.windows_arm64.h264.zip
           path: _package/windows_arm64/webrtc.windows_arm64.zip
+  build-windows-x64:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+      # The H.264 edits live in run.py's COMMON_GN_ARGS on this branch; x64 gets the same flags.
+      - name: Build windows_x64
+        run: |
+          python3 run.py build windows_x64 --source-dir 'C:\webrtc' --build-dir 'C:\webrtc-build' --no-history
+          python3 run.py package windows_x64 --source-dir 'C:\webrtc' --build-dir 'C:\webrtc-build'
+        shell: pwsh
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: webrtc.windows_x64.h264.zip
+          path: _package/windows_x64/webrtc.windows_x64.zip
